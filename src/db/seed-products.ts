@@ -19,12 +19,16 @@ async function main() {
     .values(rows)
     .onConflictDoNothing({ target: products.slug });
   console.log(`Seed selesai: ${rows.length} produk diproses.`);
-  await client.end();
-  process.exit(0);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .then(async () => {
+    await client.end();
+    process.exit(0);
+  })
+  .catch(async (err) => {
+    console.error(err);
+    await client.end();
+    process.exit(1);
+  });
 

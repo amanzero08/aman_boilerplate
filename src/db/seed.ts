@@ -109,11 +109,15 @@ async function main() {
   }
 
   console.log(`Selesai. Total orders ditambahkan: ${totalInserted}`);
-  await client.end();
-  process.exit(0);
 }
 
-main().catch((err) => {
-  console.error("Gagal menjalankan seed:", err);
-  process.exit(1);
-});
+main()
+  .then(async () => {
+    await client.end();
+    process.exit(0);
+  })
+  .catch(async (err) => {
+    console.error("Gagal menjalankan seed:", err);
+    await client.end();
+    process.exit(1);
+  });
