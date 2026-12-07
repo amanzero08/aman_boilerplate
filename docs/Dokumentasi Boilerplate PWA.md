@@ -374,3 +374,13 @@ Area dashboard (`/dashboard`, `/dashboard/analitik`, `/dashboard/akun`) menjadi 
    - Ganti kata sandi (`authClient.changePassword({ ..., revokeOtherSessions: true })` di `src/components/account/password-form.tsx`).
    - Daftar & pencabutan sesi aktif (`authClient.listSessions()` dan `authClient.revokeSession({ token })` di `src/components/account/session-list.tsx`).
 6. **Tema lintas komponen**: Komponen dashboard memakai kelas `.glass-panel` (didefinisikan di `src/app/globals.css` dari token `--border`, `--radius-token`, dan `--foreground`, dengan tambahan efek blur di `src/styles/theme-glass.css`) serta variabel CSS untuk grafik Recharts, sehingga tampil konsisten di theme Glass maupun Ivory tanpa mengubah kode komponen.
+
+## 19. Marketing (Landing Page)
+
+Preset landing page berada di route group `(marketing)` (`src/app/(marketing)/page.tsx`) dengan karakter visual Ivory Print.
+
+1. **Route group `(marketing)`**: `src/app/(marketing)/layout.tsx` membungkus halaman publik dengan `Navbar` dan `Footer` tanpa bottom bar dan tanpa pengecekan session. Tidak ada `src/app/page.tsx` di root agar tidak terjadi konflik route `/`.
+2. **Navbar & Footer terpisah**: `src/components/marketing/navbar.tsx` menyediakan tautan anchor (`#fitur`, `#testimoni`) di desktop serta tombol **Masuk** (`/auth`) dan **Daftar** (`/auth?mode=register`). `src/components/marketing/footer.tsx` memakai directive `"use cache"` karena memanggil `new Date()` saat `cacheComponents: true` aktif.
+3. **Pola `SectionHead` dengan penomoran**: `src/components/marketing/section-head.tsx` memisahkan tiap section dengan hairline rule (`border-t border-foreground`) dan label bernomor (`01 — Fitur`, `02 — Testimoni`, `03 — Mulai`).
+4. **Dukungan `?mode=register` di `/auth`**: `src/app/auth/page.tsx` membaca `searchParams` (`Promise<{ mode?: string }>`) di dalam `<Suspense>` dan meneruskan `initialMode` (`"register"` atau `"login"`) ke `SplitAuth` (`src/components/auth/split-auth.tsx`), sehingga tombol Daftar dari landing langsung membuka tab Daftar.
+5. **Catatan sebelum publikasi**: Teks kutipan dan identitas pelanggan di `src/components/marketing/testimonial.tsx` masih contoh — ganti dengan testimoni nyata atau hapus section-nya sebelum rilis.
