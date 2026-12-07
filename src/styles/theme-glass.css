@@ -1,0 +1,48 @@
+/* Precision Glass: gelap, presisi, satu aksen hijau limau. */
+[data-theme="glass"],
+[data-theme="glass"].dark {
+  color-scheme: dark;
+  --background: oklch(0.14 0.01 265);
+  --foreground: oklch(0.96 0.005 265);
+  --primary: oklch(0.88 0.2 130);
+  --primary-fg: oklch(0.14 0.01 265);
+  --primary-foreground: oklch(0.14 0.01 265);
+  --muted: oklch(0.21 0.015 265);
+  --muted-fg: oklch(0.7 0.01 265);
+  --border: oklch(1 0 0 / 0.08);
+  --input: oklch(1 0 0 / 0.04);
+  --radius-token: 0.875rem;
+  --font-display-token: var(--font-space-grotesk);
+  --font-body-token: var(--font-geist);
+  --font-mono-token: var(--font-jetbrains);
+  --display-weight: 500;
+}
+
+/* Mesh gradient samar di latar, tanpa menutupi konten. */
+[data-theme="glass"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 15% 0%, oklch(0.88 0.2 130 / 0.1), transparent 70%),
+    radial-gradient(50% 40% at 90% 100%, oklch(0.6 0.15 265 / 0.14), transparent 70%);
+}
+
+/* Fallback default agar kartu tetap terlihat di theme lain (misalnya Ivory). */
+.glass-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-token);
+  background: var(--muted);
+}
+
+/* Panel kaca untuk kartu dashboard. Pakai kelas ini di komponen, bukan style inline. */
+[data-theme="glass"] .glass-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-token);
+  background: oklch(1 0 0 / 0.035);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+

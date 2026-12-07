@@ -35,4 +35,5 @@
   --radius: var(--radius-token);
   --font-sans: var(--font-body-token);
   --font-display: var(--font-display-token);
+  --font-mono: var(--font-mono-token, ui-monospace, monospace);
 }

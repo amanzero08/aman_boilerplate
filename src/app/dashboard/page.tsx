@@ -1,37 +1,42 @@
 import { Suspense } from "react";
+import { RecentOrders } from "@/components/dashboard/recent-orders";
+import { RevenueChart } from "@/components/dashboard/revenue-chart";
+import { StatCard } from "@/components/dashboard/stat-card";
+import { recentOrders, revenueSeries, stats } from "@/lib/dummy/dashboard";
 import { requireUser } from "@/lib/session";
-import { SignOutButton } from "@/components/auth/sign-out-button";
-
-async function DashboardContent() {
-  const user = await requireUser();
-
-  return (
-    <main className="min-h-dvh px-[22px] py-10 md:px-14">
-      <p className="text-[12px] uppercase tracking-[0.18em] text-muted-foreground">
-        Dashboard
-      </p>
-      <h1 className="mt-2 font-display text-[44px] leading-none tracking-[-0.025em]">
-        Halo, {user.name}
-      </h1>
-      <p className="mt-3 text-muted-foreground">{user.email}</p>
-      <div className="mt-8">
-        <SignOutButton />
-      </div>
-    </main>
-  );
-}
 
 export default function DashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
-          Memeriksa sesi...
-        </main>
-      }
-    >
-      <DashboardContent />
+    <Suspense fallback={<div className="px-[22px] py-10 md:px-14" />}>
+      <Content />
     </Suspense>
   );
 }
 
+async function Content() {
+  const user = await requireUser();
+
+  return (
+    <div className="grid gap-6 px-[22px] py-8 md:px-14 md:py-10">
+      <header>
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          Beranda
+        </p>
+        <h1 className="mt-2 font-display text-[40px] leading-none tracking-[-0.025em] md:text-[48px]">
+          Halo, {user.name.split(" ")[0]}
+        </h1>
+      </header>
+
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {stats.map((s) => (
+          <StatCard key={s.label} {...s} />
+        ))}
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <RevenueChart data={revenueSeries} />
+        <RecentOrders rows={recentOrders} />
+      </section>
+    </div>
+  );
+}
