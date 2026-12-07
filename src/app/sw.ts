@@ -18,8 +18,8 @@ const serwist = new Serwist({
   navigationPreload: false,
   runtimeCaching: [
     {
-      matcher: ({ url }) =>
-        url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth"),
+      matcher: ({ request, url }) =>
+        request.mode === "navigate" || url.pathname.startsWith("/api/"),
       handler: new NetworkOnly(),
     },
     ...defaultCache,
