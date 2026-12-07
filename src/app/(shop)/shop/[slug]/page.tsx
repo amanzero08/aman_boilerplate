@@ -1,13 +1,10 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { AddToCart } from "@/components/shop/add-to-cart";
-import { products } from "@/lib/dummy/products";
 import { formatIDR } from "@/lib/format-idr";
-
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
+import { getProductBySlug } from "@/lib/queries/products";
 
 export default function ProductPage({
   params,
@@ -26,8 +23,9 @@ async function ProductContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await connection();
   const { slug } = await params;
-  const product = products.find((p) => p.slug === slug);
+  const product = await getProductBySlug(slug);
   if (!product) notFound();
 
   return (
@@ -52,7 +50,7 @@ async function ProductContent({
             {product.name}
           </h1>
           <p className="mt-6 font-display text-3xl font-light">
-            {formatIDR(product.price)}
+            {formatIDR(product.priceIdr)}
           </p>
 
           <span className="mt-8 h-px w-16 bg-primary" />
@@ -65,11 +63,16 @@ async function ProductContent({
           </p>
 
           <div className="mt-10">
-            <AddToCart product={product} />
+            <AddToCart
+              slug={product.slug}
+              name={product.name}
+              price={product.priceIdr}
+              image={product.image}
+              stock={product.stock}
+            />
           </div>
         </div>
       </div>
     </article>
   );
 }
-
