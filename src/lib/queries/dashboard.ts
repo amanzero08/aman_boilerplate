@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 
@@ -22,6 +22,7 @@ const STATUS_LABELS: Record<string, string> = {
   paid: "Lunas",
   pending_payment: "Menunggu",
   cancelled: "Dibatalkan",
+  refund_required: "Perlu refund",
 };
 
 function formatRupiahShort(amount: number): string {
@@ -64,7 +65,13 @@ export async function getDashboardData(userId: string) {
         createdAt: orders.createdAt,
       })
       .from(orders)
-      .where(and(eq(orders.userId, userId), gte(orders.createdAt, sixMonthsAgo))),
+      .where(
+        and(
+          eq(orders.userId, userId),
+          gte(orders.createdAt, sixMonthsAgo),
+          inArray(orders.status, ["paid", "pending_payment"])
+        )
+      ),
     db
       .select()
       .from(orders)

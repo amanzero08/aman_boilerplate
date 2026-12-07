@@ -36,9 +36,10 @@ export const orders = pgTable(
   },
   (t) => [
     index("orders_user_idx").on(t.userId),
+    index("orders_status_created_idx").on(t.status, t.createdAt),
     check(
       "orders_status_valid",
-      sql`${t.status} in ('pending_payment','paid','cancelled')`
+      sql`${t.status} in ('pending_payment','paid','cancelled','refund_required')`
     ),
     check("orders_total_nonneg", sql`${t.totalIdr} >= 0`),
   ]

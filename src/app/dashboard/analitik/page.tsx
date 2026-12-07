@@ -15,10 +15,11 @@ import { requireUser } from "@/lib/session";
 type SearchParams = Promise<{ range?: string; status?: string }>;
 
 const STATUS_LABEL: Record<StatusFilter, string> = {
-  all: "Semua",
+  all: "Semua (lunas)",
   paid: "Lunas",
   pending_payment: "Menunggu",
   cancelled: "Dibatalkan",
+  refund_required: "Perlu refund",
 };
 
 export default function AnalitikPage({

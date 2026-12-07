@@ -10,7 +10,13 @@ export const RANGES = {
   "6m": { label: "6 bulan", days: 183 },
 } as const;
 
-export const STATUSES = ["all", "paid", "pending_payment", "cancelled"] as const;
+export const STATUSES = [
+  "all",
+  "paid",
+  "pending_payment",
+  "cancelled",
+  "refund_required",
+] as const;
 
 export type Range = keyof typeof RANGES;
 export type StatusFilter = (typeof STATUSES)[number];
@@ -32,7 +38,9 @@ export async function getAnalytics(
 
   const base = [eq(orders.userId, userId), gte(orders.createdAt, since)];
   const filtered =
-    status === "all" ? base : [...base, eq(orders.status, status)];
+    status === "all"
+      ? [...base, eq(orders.status, "paid")]
+      : [...base, eq(orders.status, status)];
 
   const [totals] = await db
     .select({

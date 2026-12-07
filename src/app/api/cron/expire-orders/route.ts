@@ -1,15 +1,11 @@
-import { NextResponse } from "next/server";
-import { cancelExpiredOrders } from "@/lib/checkout/expire";
+import { expireUnpaidOrders } from "@/lib/orders/expire";
 
-export async function POST(request: Request) {
+export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return new Response("Unauthorized", { status: 401 });
   }
 
-  const result = await cancelExpiredOrders();
-  return NextResponse.json(result);
+  const result = await expireUnpaidOrders();
+  return Response.json(result);
 }

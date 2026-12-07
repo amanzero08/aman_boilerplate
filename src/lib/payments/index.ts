@@ -1,5 +1,6 @@
 import "server-only";
 import { formatIDR } from "@/lib/format-idr";
+import { createSnapTransaction } from "./midtrans";
 
 export type PaymentStart =
   | { kind: "redirect"; url: string }
@@ -32,9 +33,19 @@ const transfer: PaymentProvider = {
   },
 };
 
-// Gateway seperti Midtrans atau Xendit ditambahkan di sini.
-// Implementasinya membuat transaksi di server dan mengembalikan { kind: "redirect", url }.
-const providers: PaymentProvider[] = [transfer];
+const midtrans: PaymentProvider = {
+  id: "midtrans",
+  label: "Midtrans",
+  description:
+    "Virtual account, QRIS, dan e-wallet. Status pembayaran diperbarui otomatis.",
+  async start(order) {
+    const redirectUrl = await createSnapTransaction(order.id, order.totalIdr);
+    return { kind: "redirect", url: redirectUrl };
+  },
+};
+
+// Gateway seperti Xendit dapat ditambahkan di sini.
+const providers: PaymentProvider[] = [transfer, midtrans];
 
 export const paymentMethods = providers.map(({ id, label, description }) => ({
   id,
@@ -45,4 +56,3 @@ export const paymentMethods = providers.map(({ id, label, description }) => ({
 export function getProvider(id: string) {
   return providers.find((p) => p.id === id) ?? null;
 }
-

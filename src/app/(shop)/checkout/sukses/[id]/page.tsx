@@ -9,6 +9,7 @@ const STATUS_LABEL: Record<string, string> = {
   pending_payment: "Menunggu pembayaran",
   paid: "Dibayar",
   cancelled: "Dibatalkan",
+  refund_required: "Perlu refund",
 };
 
 export default function OrderSuccessPage({
@@ -34,6 +35,8 @@ async function OrderSuccessContent({
   if (!order) notFound();
 
   const instructions = order.paymentInstructions?.split("\n") ?? [];
+  const isCancelled = order.status === "cancelled";
+  const isPaid = order.status === "paid";
 
   return (
     <div className="px-[22px] pb-24 pt-10 md:px-14">
@@ -42,38 +45,61 @@ async function OrderSuccessContent({
         {STATUS_LABEL[order.status] ?? order.status}
       </p>
       <h1 className="mt-4 font-display text-[56px] font-light leading-[0.95] md:text-[96px]">
-        Terima kasih
+        {isCancelled ? "Pesanan dibatalkan" : "Terima kasih"}
       </h1>
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <section className="grid content-start gap-6">
-          {instructions.length > 0 && (
+          {isCancelled ? (
+            <div className="border-t border-destructive pt-6">
+              <p className="font-display text-2xl font-light">
+                Batas pembayaran berakhir
+              </p>
+              <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+                Pesanan ini sudah dibatalkan otomatis karena tidak dibayar
+                dalam 24 jam. Stok produk telah dikembalikan.
+              </p>
+            </div>
+          ) : isPaid ? (
             <div className="border-t border-primary pt-6">
               <p className="font-display text-2xl font-light">
-                Selesaikan pembayaran
+                Pembayaran telah diterima
               </p>
-              <div className="mt-4 grid gap-2 text-[15px] leading-relaxed">
-                {instructions.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </div>
+              <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+                Pesanan Anda sedang kami siapkan untuk pengiriman.
+              </p>
             </div>
-          )}
+          ) : (
+            <>
+              {instructions.length > 0 && (
+                <div className="border-t border-primary pt-6">
+                  <p className="font-display text-2xl font-light">
+                    Selesaikan pembayaran
+                  </p>
+                  <div className="mt-4 grid gap-2 text-[15px] leading-relaxed">
+                    {instructions.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-          {order.paymentRedirectUrl && (
-            <a
-              href={order.paymentRedirectUrl}
-              className="inline-flex min-h-14 w-fit items-center bg-primary px-8 text-[13px] uppercase tracking-[0.12em] text-primary-foreground"
-            >
-              Bayar sekarang
-            </a>
-          )}
+              {order.paymentRedirectUrl && (
+                <a
+                  href={order.paymentRedirectUrl}
+                  className="inline-flex min-h-14 w-fit items-center bg-primary px-8 text-[13px] uppercase tracking-[0.12em] text-primary-foreground"
+                >
+                  Bayar sekarang
+                </a>
+              )}
 
-          {instructions.length === 0 && !order.paymentRedirectUrl && (
-            <p className="text-sm text-muted-foreground">
-              Instruksi pembayaran belum tersedia. Hubungi kami dengan kode
-              pesanan di atas.
-            </p>
+              {instructions.length === 0 && !order.paymentRedirectUrl && (
+                <p className="text-sm text-muted-foreground">
+                  Instruksi pembayaran belum tersedia. Hubungi kami dengan kode
+                  pesanan di atas.
+                </p>
+              )}
+            </>
           )}
 
           <Link
@@ -113,4 +139,3 @@ async function OrderSuccessContent({
     </div>
   );
 }
-
