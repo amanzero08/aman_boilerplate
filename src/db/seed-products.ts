@@ -1,5 +1,5 @@
 import { products as dummy } from "../lib/dummy/products";
-import { db } from "./index";
+import { client, db } from "./index";
 import { products } from "./schema";
 
 async function main() {
@@ -19,6 +19,7 @@ async function main() {
     .values(rows)
     .onConflictDoNothing({ target: products.slug });
   console.log(`Seed selesai: ${rows.length} produk diproses.`);
+  await client.end();
   process.exit(0);
 }
 

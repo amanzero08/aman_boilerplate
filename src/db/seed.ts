@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "./index";
+import { client, db } from "./index";
 import { orders, user } from "./schema";
 
 const CUSTOMERS = [
@@ -109,6 +109,7 @@ async function main() {
   }
 
   console.log(`Selesai. Total orders ditambahkan: ${totalInserted}`);
+  await client.end();
   process.exit(0);
 }
 
