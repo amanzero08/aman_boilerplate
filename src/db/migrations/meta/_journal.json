@@ -43,6 +43,13 @@
       "when": 1796662855673,
       "tag": "0005_orders_status_refund_required",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796672584533,
+      "tag": "0006_sync_snapshot",
+      "breakpoints": true
     }
   ]
 }
