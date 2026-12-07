@@ -23,13 +23,13 @@ export async function POST(request: Request) {
     return new Response("Bad request", { status: 400 });
   }
 
-  if (!verifySignature(body)) {
-    return new Response("Invalid signature", { status: 403 });
-  }
-
-  // Notifikasi "Test" dari dashboard memakai order_id acak. Cukup diakui tanpa diproses.
+  // Notifikasi "Test" dari dashboard memakai order_id acak non-UUID. Cukup diakui tanpa menyentuh DB.
   if (!UUID.test(body.order_id)) {
     return Response.json({ ignored: true });
+  }
+
+  if (!verifySignature(body)) {
+    return new Response("Invalid signature", { status: 403 });
   }
 
   const amount = Number(body.gross_amount);

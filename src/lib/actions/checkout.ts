@@ -109,17 +109,22 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   }
 
   // Di luar transaksi: pesanan sudah tersimpan walaupun langkah pembayaran gagal.
-  const start = await provider.start({ id: orderId, totalIdr });
-  const redirectUrl = start.kind === "redirect" ? start.url : null;
+  try {
+    const start = await provider.start({ id: orderId, totalIdr });
+    const redirectUrl = start.kind === "redirect" ? start.url : null;
 
-  await db
-    .update(orders)
-    .set({
-      paymentInstructions: start.kind === "instructions" ? start.text : null,
-      paymentRedirectUrl: redirectUrl,
-    })
-    .where(eq(orders.id, orderId));
+    await db
+      .update(orders)
+      .set({
+        paymentInstructions: start.kind === "instructions" ? start.text : null,
+        paymentRedirectUrl: redirectUrl,
+      })
+      .where(eq(orders.id, orderId));
 
-  return { ok: true, orderId, redirectUrl };
+    return { ok: true, orderId, redirectUrl };
+  } catch (err) {
+    console.error("[checkout] gagal memulai pembayaran", { orderId, err });
+    return { ok: true, orderId, redirectUrl: null };
+  }
 }
 
