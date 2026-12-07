@@ -16,9 +16,9 @@ type SearchParams = Promise<{ range?: string; status?: string }>;
 
 const STATUS_LABEL: Record<StatusFilter, string> = {
   all: "Semua",
-  lunas: "Lunas",
-  menunggu: "Menunggu",
-  dikirim: "Dikirim",
+  paid: "Lunas",
+  pending_payment: "Menunggu",
+  cancelled: "Dibatalkan",
 };
 
 export default function AnalitikPage({
@@ -113,7 +113,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
             return (
               <div key={s.status} className="grid gap-1.5">
                 <div className="flex justify-between font-mono text-xs">
-                  <span className="capitalize">{s.status}</span>
+                  <span>{STATUS_LABEL[s.status as StatusFilter] ?? s.status}</span>
                   <span className="text-muted-foreground">
                     {s.count} · {pct}%
                   </span>

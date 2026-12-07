@@ -112,16 +112,12 @@ export default function CartPage() {
           <p className="mt-4 text-xs text-muted-foreground">
             Ongkos kirim dihitung saat pembayaran.
           </p>
-          <button
-            type="button"
-            disabled
-            className="mt-8 inline-flex min-h-14 w-full items-center justify-center bg-primary text-[13px] uppercase tracking-[0.12em] text-primary-foreground opacity-40"
+          <Link
+            href="/checkout"
+            className="mt-8 inline-flex min-h-14 w-full items-center justify-center bg-primary text-[13px] uppercase tracking-[0.12em] text-primary-foreground"
           >
-            Lanjut ke pembayaran
-          </button>
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Pembayaran belum tersedia.
-          </p>
+            Lanjut ke checkout
+          </Link>
         </aside>
       </div>
     </div>

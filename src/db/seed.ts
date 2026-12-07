@@ -20,7 +20,7 @@ const CUSTOMERS = [
   "Maya Indah",
 ];
 
-const STATUSES = ["lunas", "lunas", "lunas", "lunas", "dikirim", "menunggu"] as const;
+const STATUSES = ["paid", "paid", "paid", "paid", "pending_payment", "cancelled"] as const;
 
 function randomInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -33,7 +33,9 @@ async function main() {
     : await db.select().from(user);
 
   if (users.length === 0) {
-    console.log("Belum ada user di database. Daftar dulu di /auth lalu jalankan seed lagi.");
+    console.log(
+      "Belum ada user di database. Daftar dulu di /auth lalu jalankan seed lagi."
+    );
     process.exit(0);
   }
 
@@ -54,14 +56,21 @@ async function main() {
 
     const batch: (typeof orders.$inferInsert)[] = [];
 
-    // 6 bulan terakhir (5 bulan lalu sampai bulan ini), ~40 pesanan per bulan
     for (let monthOffset = 5; monthOffset >= 0; monthOffset--) {
       const ordersInMonth = 32 + (5 - monthOffset) * 4 + randomInt(0, 8);
-      const baseMonth = new Date(now.getFullYear(), now.getMonth() - monthOffset, 1);
+      const baseMonth = new Date(
+        now.getFullYear(),
+        now.getMonth() - monthOffset,
+        1
+      );
       const maxDay =
         monthOffset === 0
           ? now.getDate()
-          : new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 0).getDate();
+          : new Date(
+              baseMonth.getFullYear(),
+              baseMonth.getMonth() + 1,
+              0
+            ).getDate();
 
       for (let i = 0; i < ordersInMonth; i++) {
         const day = randomInt(1, Math.max(1, maxDay));
@@ -72,13 +81,24 @@ async function main() {
           randomInt(8, 21),
           randomInt(0, 59)
         );
-        const amount = randomInt(5, 85) * 50_000; // Rp 250 rb - Rp 4,25 jt
+        const subtotalIdr = randomInt(5, 85) * 50_000;
+        const shippingIdr = 20_000;
+        const status = STATUSES[randomInt(0, STATUSES.length - 1)];
         batch.push({
           userId: u.id,
-          customerName: CUSTOMERS[randomInt(0, CUSTOMERS.length - 1)],
-          status: STATUSES[randomInt(0, STATUSES.length - 1)],
-          totalAmount: amount,
+          status,
+          subtotalIdr,
+          shippingIdr,
+          totalIdr: subtotalIdr + shippingIdr,
+          paymentMethod: "transfer",
+          recipient: CUSTOMERS[randomInt(0, CUSTOMERS.length - 1)],
+          phone: "081234567890",
+          address: "Jl. Contoh No. 12, Kebayoran Baru",
+          city: "Jakarta Selatan",
+          postalCode: "12160",
+          notes: "",
           createdAt,
+          paidAt: status === "paid" ? createdAt : null,
         });
       }
     }
@@ -96,4 +116,3 @@ main().catch((err) => {
   console.error("Gagal menjalankan seed:", err);
   process.exit(1);
 });
-

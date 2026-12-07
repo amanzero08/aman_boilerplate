@@ -10,7 +10,7 @@ export const RANGES = {
   "6m": { label: "6 bulan", days: 183 },
 } as const;
 
-export const STATUSES = ["all", "lunas", "menunggu", "dikirim"] as const;
+export const STATUSES = ["all", "paid", "pending_payment", "cancelled"] as const;
 
 export type Range = keyof typeof RANGES;
 export type StatusFilter = (typeof STATUSES)[number];
@@ -24,7 +24,11 @@ export async function getAnalytics(
   const since =
     range === "month"
       ? new Date(now.getFullYear(), now.getMonth(), 1)
-      : new Date(now.getFullYear(), now.getMonth(), now.getDate() - RANGES[range].days);
+      : new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate() - RANGES[range].days
+        );
 
   const base = [eq(orders.userId, userId), gte(orders.createdAt, since)];
   const filtered =
@@ -33,8 +37,8 @@ export async function getAnalytics(
   const [totals] = await db
     .select({
       count: sql<number>`count(*)::int`,
-      revenue: sql<number>`coalesce(sum(${orders.totalAmount}), 0)::int`,
-      average: sql<number>`coalesce(round(avg(${orders.totalAmount})), 0)::int`,
+      revenue: sql<number>`coalesce(sum(${orders.totalIdr}), 0)::int`,
+      average: sql<number>`coalesce(round(avg(${orders.totalIdr})), 0)::int`,
     })
     .from(orders)
     .where(and(...filtered));
@@ -54,7 +58,7 @@ export async function getAnalytics(
   const daily = await db
     .select({
       day: sql<string>`to_char(${day}, 'YYYY-MM-DD')`,
-      revenue: sql<number>`sum(${orders.totalAmount})::int`,
+      revenue: sql<number>`sum(${orders.totalIdr})::int`,
     })
     .from(orders)
     .where(and(...filtered))
@@ -63,4 +67,3 @@ export async function getAnalytics(
 
   return { totals, byStatus, daily };
 }
-

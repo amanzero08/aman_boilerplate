@@ -18,10 +18,10 @@ const MONTH_NAMES = [
   "Des",
 ];
 
-const STATUS_LABELS: Record<(typeof orders.$inferSelect)["status"], string> = {
-  lunas: "Lunas",
-  menunggu: "Menunggu",
-  dikirim: "Dikirim",
+const STATUS_LABELS: Record<string, string> = {
+  paid: "Lunas",
+  pending_payment: "Menunggu",
+  cancelled: "Dibatalkan",
 };
 
 function formatRupiahShort(amount: number): string {
@@ -35,9 +35,14 @@ function formatRupiahShort(amount: number): string {
   return `Rp ${amount}`;
 }
 
-function formatDelta(current: number, previous: number): { delta: string; up: boolean } {
+function formatDelta(
+  current: number,
+  previous: number
+): { delta: string; up: boolean } {
   if (previous === 0) {
-    return current > 0 ? { delta: "+100%", up: true } : { delta: "0%", up: true };
+    return current > 0
+      ? { delta: "+100%", up: true }
+      : { delta: "0%", up: true };
   }
   const pct = ((current - previous) / previous) * 100;
   const rounded = Math.abs(pct).toFixed(1).replace(".", ",");
@@ -55,7 +60,7 @@ export async function getDashboardData(userId: string) {
     db
       .select({
         status: orders.status,
-        totalAmount: orders.totalAmount,
+        totalIdr: orders.totalIdr,
         createdAt: orders.createdAt,
       })
       .from(orders)
@@ -64,12 +69,15 @@ export async function getDashboardData(userId: string) {
       .select()
       .from(orders)
       .where(eq(orders.userId, userId))
-      .orderBy(desc(orders.createdAt), desc(orders.id))
+      .orderBy(desc(orders.createdAt))
       .limit(5),
   ]);
 
   // Siapkan bucket 6 bulan terakhir (termasuk bulan yang 0)
-  const buckets = new Map<string, { bulan: string; total: number; count: number; lunas: number }>();
+  const buckets = new Map<
+    string,
+    { bulan: string; total: number; count: number; paid: number }
+  >();
   for (let offset = 5; offset >= 0; offset--) {
     const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
     const key = `${d.getFullYear()}-${d.getMonth()}`;
@@ -77,7 +85,7 @@ export async function getDashboardData(userId: string) {
       bulan: MONTH_NAMES[d.getMonth()],
       total: 0,
       count: 0,
-      lunas: 0,
+      paid: 0,
     });
   }
 
@@ -87,9 +95,9 @@ export async function getDashboardData(userId: string) {
     const bucket = buckets.get(key);
     if (!bucket) continue;
     bucket.count += 1;
-    if (row.status === "lunas") {
-      bucket.lunas += 1;
-      bucket.total += row.totalAmount;
+    if (row.status === "paid") {
+      bucket.paid += 1;
+      bucket.total += row.totalIdr;
     }
   }
 
@@ -98,18 +106,20 @@ export async function getDashboardData(userId: string) {
   const prevMonth = seriesBuckets[seriesBuckets.length - 2] ?? {
     total: 0,
     count: 0,
-    lunas: 0,
+    paid: 0,
   };
 
   const currentPaidRate =
-    currentMonth.count > 0 ? (currentMonth.lunas / currentMonth.count) * 100 : 0;
+    currentMonth.count > 0 ? (currentMonth.paid / currentMonth.count) * 100 : 0;
   const prevPaidRate =
-    prevMonth.count > 0 ? (prevMonth.lunas / prevMonth.count) * 100 : 0;
+    prevMonth.count > 0 ? (prevMonth.paid / prevMonth.count) * 100 : 0;
 
   const currentAvg =
-    currentMonth.lunas > 0 ? Math.round(currentMonth.total / currentMonth.lunas) : 0;
+    currentMonth.paid > 0
+      ? Math.round(currentMonth.total / currentMonth.paid)
+      : 0;
   const prevAvg =
-    prevMonth.lunas > 0 ? Math.round(prevMonth.total / prevMonth.lunas) : 0;
+    prevMonth.paid > 0 ? Math.round(prevMonth.total / prevMonth.paid) : 0;
 
   const stats = [
     {
@@ -140,12 +150,11 @@ export async function getDashboardData(userId: string) {
   }));
 
   const recentOrders = recentRows.map((r) => ({
-    id: `#${r.id}`,
-    pelanggan: r.customerName,
-    status: STATUS_LABELS[r.status],
-    total: formatRupiahShort(r.totalAmount),
+    id: `#${r.id.slice(0, 6).toUpperCase()}`,
+    pelanggan: r.recipient,
+    status: STATUS_LABELS[r.status] ?? r.status,
+    total: formatRupiahShort(r.totalIdr),
   }));
 
   return { stats, revenueSeries, recentOrders };
 }
-
