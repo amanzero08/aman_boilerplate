@@ -15,7 +15,7 @@ export const projects: Project[] = [
     year: "2025",
     summary:
       "Ruang tinggal dengan permainan cahaya alami dan material kayu yang dibiarkan bersuara.",
-    cover: "/portfolio/rumah-cahaya.svg",
+    cover: "/portfolio/rumah-cahaya.jpg",
   },
   {
     slug: "kopi-senja",
@@ -24,7 +24,7 @@ export const projects: Project[] = [
     year: "2024",
     summary:
       "Sistem visual untuk kedai kopi kecil, dari kemasan hingga papan nama.",
-    cover: "/portfolio/kopi-senja.svg",
+    cover: "/portfolio/kopi-senja.jpg",
   },
   {
     slug: "lintas-buku",
@@ -33,7 +33,7 @@ export const projects: Project[] = [
     year: "2024",
     summary:
       "Seri buku fotografi dengan ritme halaman yang lambat dan terukur.",
-    cover: "/portfolio/lintas-buku.svg",
+    cover: "/portfolio/lintas-buku.jpg",
   },
 ];
 

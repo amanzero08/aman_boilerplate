@@ -42,7 +42,6 @@ async function ProjectContent({
           src={project.cover}
           alt={project.title}
           fill
-          unoptimized
           sizes="100vw"
           className="object-cover"
         />

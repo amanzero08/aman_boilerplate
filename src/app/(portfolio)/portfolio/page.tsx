@@ -21,7 +21,6 @@ export default function PortfolioIndex() {
                 src={p.cover}
                 alt={p.title}
                 fill
-                unoptimized
                 sizes="(min-width: 768px) 50vw, 100vw"
                 className="object-cover transition-transform duration-[800ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.015]"
               />

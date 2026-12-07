@@ -389,9 +389,9 @@ Preset landing page berada di route group `(marketing)` (`src/app/(marketing)/pa
 
 Preset portofolio berada di route group `(portfolio)` (`/portfolio`, `/portfolio/[slug]`, `/portfolio/tentang`) dengan karakter **Noir Atelier**.
 
-1. **Isolasi theme per route group**: `src/app/(portfolio)/layout.tsx` memasang `data-theme="noir"` pada pembungkus utama, sehingga area portofolio selalu tampil dalam palet gelap hangat + aksen champagne tanpa mengubah `DEFAULT_THEME` untuk landing atau dashboard.
+1. **Isolasi theme per route group**: `src/app/(portfolio)/layout.tsx` memasang `data-theme="noir"` pada wrapper `relative isolate flex min-h-dvh flex-col bg-background text-foreground` (dengan `[data-theme="noir"]::before` di `src/styles/theme-noir.css` agar latar dan grain tetap aktif mandiri tanpa bergantung pada `<body>`). Pedoman untuk project baru: setiap route group boleh memiliki theme sendiri lewat `data-theme` di `layout.tsx`-nya (misalnya landing = Ivory, dashboard = Ivory atau Glass sesuai pilihan, portofolio = Noir) tanpa mengubah `DEFAULT_THEME` global.
 2. **Token & Font Noir**: `src/styles/theme-noir.css` mendefinisikan variabel `[data-theme="noir"]` dan grain latar halus, dipasangkan dengan `Cormorant_Garamond` (`--font-cormorant`) di `src/lib/fonts.ts` dan diimpor di `src/app/globals.css`.
 3. **Galeri & Detail Proyek**:
    - `src/app/(portfolio)/portfolio/page.tsx`: grid asimetris 2 kolom (`md:mt-24` pada item ganjil) dengan transisi hover lambat `800ms`.
    - `src/app/(portfolio)/portfolio/[slug]/page.tsx`: memakai `generateStaticParams` dan membungkus pembacaan `params` dengan `<Suspense>` sesuai aturan `cacheComponents: true`.
-   - Aset cover memakai `next/image` (`public/portfolio/*.svg`) dan data proyek di `src/lib/dummy/portfolio.ts` (ganti dengan foto proyek dan teks tentang nyata sebelum rilis).
+   - Aset cover memakai `next/image` (`public/portfolio/*.jpg`) dan data proyek di `src/lib/dummy/portfolio.ts` (ganti dengan foto proyek dan teks tentang nyata sebelum rilis).
