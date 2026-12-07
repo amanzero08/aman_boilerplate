@@ -360,3 +360,17 @@ Layout Split disetujui untuk halaman login dan register, dengan theme Ivory Prin
 - Preview: https://claude.ai/artifact/XyM2XifRmqRLC43zyZRTgr
 
 Saat membangun komponen, layout ini menjadi `components/auth/split-auth.tsx` dan menggunakan token dari `[data-theme="ivory"]`.
+
+## 18. Dashboard
+
+Area dashboard (`/dashboard`, `/dashboard/analitik`, `/dashboard/akun`) menjadi pola standar untuk aplikasi yang membutuhkan autentikasi dan visualisasi data.
+
+1. **Struktur halaman**: `src/app/dashboard/layout.tsx` memeriksa session sekali lewat `requireUser()` dan merender `AppShell` (`src/components/layout/app-shell.tsx`). Setiap halaman di bawah `/dashboard` cukup merender kontennya tanpa mengulang kerangka navigasi. Navigasi menggunakan sidebar di desktop (`md:flex`) dan bottom bar di mobile (`md:hidden`) dengan daftar item terpusat di `src/components/layout/nav.ts`.
+2. **Pola data & isolasi user**: Semua query dashboard berada di `src/lib/queries/` (`dashboard.ts` dan `analytics.ts`) dan selalu menerima `userId` dari session (`requireUser()`). Filter `eq(orders.userId, userId)` menjamin isolasi data antar user — sudah teruji dengan dua akun berbeda.
+3. **Filter berbasis URL**: Pada halaman Analitik (`src/app/dashboard/analitik/page.tsx`), filter rentang waktu (`?range=`) dan status (`?status=`) disimpan di query string menggunakan `<Link>` di `src/components/dashboard/analytics-filters.tsx`, sehingga pilihan filter bertahan saat di-refresh, bisa dibagikan lewat URL, dan tidak membutuhkan state client tambahan.
+4. **Pola Suspense**: Karena `next.config.ts` mengaktifkan `cacheComponents: true`, setiap komponen `async` yang memanggil `requireUser()` atau membaca `headers()` dibungkus dengan `<Suspense fallback={...}>`.
+5. **Halaman Akun**: `src/app/dashboard/akun/page.tsx` menyediakan tiga modul berbasis API Better Auth tanpa tabel tambahan:
+   - Ubah nama profil (`authClient.updateUser({ name })` di `src/components/account/profile-form.tsx`).
+   - Ganti kata sandi (`authClient.changePassword({ ..., revokeOtherSessions: true })` di `src/components/account/password-form.tsx`).
+   - Daftar & pencabutan sesi aktif (`authClient.listSessions()` dan `authClient.revokeSession({ token })` di `src/components/account/session-list.tsx`).
+6. **Tema lintas komponen**: Komponen dashboard memakai kelas `.glass-panel` (didefinisikan di `src/app/globals.css` dari token `--border`, `--radius-token`, dan `--foreground`, dengan tambahan efek blur di `src/styles/theme-glass.css`) serta variabel CSS untuk grafik Recharts, sehingga tampil konsisten di theme Glass maupun Ivory tanpa mengubah kode komponen.
