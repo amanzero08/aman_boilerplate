@@ -430,6 +430,7 @@ Pembayaran otomatis menggunakan adapter **Midtrans Snap** (`src/lib/payments/mid
    - Mengabaikan `order_id` non-UUID (notifikasi test dari dashboard Midtrans).
    - Memastikan `gross_amount` sama dengan `orders.totalIdr` (`400` bila selisih).
    - Idempoten: notifikasi ulang untuk pesanan `paid` mengembalikan `already_paid` tanpa mengubah stok atau data.
-4. **Pembatalan 24 jam & pembayaran terlambat**:
+4. **Pembatalan 24 jam, kegagalan gateway, & pembayaran terlambat**:
+   - Jika `provider.start` (misalnya Midtrans) gagal dihubungi saat checkout di `placeOrder` (`src/lib/actions/checkout.ts`), pesanan langsung diubah menjadi `cancelled` dan stok produk langsung dikembalikan dalam satu transaksi agar stok tidak tertahan 24 jam, lalu pembeli diarahkan ke `/checkout/sukses/[id]` yang menampilkan status dibatalkan.
    - `expireUnpaidOrders` (`src/lib/orders/expire.ts`) dipanggil setiap 15 menit via `GET /api/cron/expire-orders` (`vercel.json`, dilindungi `Authorization: Bearer <CRON_SECRET>`) atau manual lewat `npm run orders:expire` (`scripts/expire-orders.ts`).
    - Jika pembayaran `settlement`/`capture` datang setelah pesanan berstatus `cancelled`, `reviveLatePayment` mengunci baris produk (`FOR UPDATE`): bila stok masih cukup, stok dikurangi lagi dan status kembali `paid` (`revived`); bila stok tidak cukup atau produk nonaktif, status menjadi `refund_required`.
