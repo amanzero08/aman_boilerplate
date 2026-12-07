@@ -8,6 +8,13 @@
       "when": 1796640069101,
       "tag": "0000_typical_captain_britain",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796642267012,
+      "tag": "0001_polite_naoko",
+      "breakpoints": true
     }
   ]
 }

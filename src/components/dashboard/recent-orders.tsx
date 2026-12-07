@@ -25,16 +25,24 @@ export function RecentOrders({ rows }: { rows: Order[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t border-border">
-                <td className="px-5 py-3 font-mono text-xs">{r.id}</td>
-                <td className="px-5 py-3">{r.pelanggan}</td>
-                <td className={cn("px-5 py-3 font-mono text-xs", statusStyle[r.status])}>
-                  {r.status}
+            {rows.length === 0 ? (
+              <tr className="border-t border-border">
+                <td colSpan={4} className="px-5 py-8 text-center text-sm text-muted-foreground">
+                  Belum ada pesanan.
                 </td>
-                <td className="px-5 py-3 text-right font-mono text-xs">{r.total}</td>
               </tr>
-            ))}
+            ) : (
+              rows.map((r) => (
+                <tr key={r.id} className="border-t border-border">
+                  <td className="px-5 py-3 font-mono text-xs">{r.id}</td>
+                  <td className="px-5 py-3">{r.pelanggan}</td>
+                  <td className={cn("px-5 py-3 font-mono text-xs", statusStyle[r.status])}>
+                    {r.status}
+                  </td>
+                  <td className="px-5 py-3 text-right font-mono text-xs">{r.total}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

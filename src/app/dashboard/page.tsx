@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { RecentOrders } from "@/components/dashboard/recent-orders";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { StatCard } from "@/components/dashboard/stat-card";
-import { recentOrders, revenueSeries, stats } from "@/lib/dummy/dashboard";
+import { getDashboardData } from "@/lib/queries/dashboard";
 import { requireUser } from "@/lib/session";
 
 export default function DashboardPage() {
@@ -15,6 +15,7 @@ export default function DashboardPage() {
 
 async function Content() {
   const user = await requireUser();
+  const { stats, revenueSeries, recentOrders } = await getDashboardData(user.id);
 
   return (
     <div className="grid gap-6 px-[22px] py-8 md:px-14 md:py-10">
