@@ -414,3 +414,22 @@ Preset e-commerce berada di route group `(shop)` (`/shop`, `/shop/[slug]`, `/ker
    - `placeOrder` (`src/lib/actions/checkout.ts`) memvalidasi alamat (`src/lib/checkout/schema.ts`), mengunci baris produk (`FOR UPDATE`), menghitung ulang subtotal + ongkir (`SHIPPING_IDR` di `src/lib/checkout/config.ts`) dari database, mengurangi stok, dan mengosongkan `cart_items` dalam satu transaksi.
    - Adapter pembayaran di `src/lib/payments/index.ts` menyediakan `transfer` manual (menggunakan `BANK_NAME`, `BANK_ACCOUNT_NUMBER`, `BANK_ACCOUNT_NAME`) dan siap ditambah gateway redirect seperti Midtrans atau Xendit.
    - Pesanan `pending_payment` yang melewati 24 jam dapat dibatalkan beserta pengembalian stoknya lewat `cancelExpiredOrders` (`src/lib/checkout/expire.ts`, dipicu melalui `POST /api/cron/expire-orders` dengan `CRON_SECRET`).
+
+## 22. Pembayaran (Midtrans Snap) & Siklus Pesanan
+
+Pembayaran otomatis menggunakan adapter **Midtrans Snap** (`src/lib/payments/midtrans.ts`, terdaftar di `src/lib/payments/index.ts`) dengan webhook bertanda tangan di `src/app/api/payments/midtrans/route.ts`.
+
+1. **Empat status pesanan (`orders.status`)**:
+   - `pending_payment`: pesanan baru dibuat, stok sudah dikurangi, menunggu pembayaran.
+   - `paid`: pembayaran terverifikasi (`paidAt` terisi).
+   - `cancelled`: dibatalkan (oleh webhook gagal atau cron kedaluwarsa 24 jam) dan stok dikembalikan.
+   - `refund_required`: pembayaran masuk terlambat setelah pesanan dibatalkan, tetapi stok produk tidak lagi mencukupi — perlu pengembalian dana manual dari dashboard Midtrans.
+2. **Aturan pendapatan**: Dashboard (`src/lib/queries/dashboard.ts`) dan Analitik (`src/lib/queries/analytics.ts`) hanya menghitung pesanan berstatus `paid` (`eq(orders.status, "paid")`) sebagai pendapatan. Pesanan `cancelled` dan `refund_required` tidak dihitung ke pendapatan, sementara rincian `byStatus` di Analitik tetap menampilkan keempat status.
+3. **Alur webhook (`POST /api/payments/midtrans`)**:
+   - Memverifikasi `signature_key` (`SHA512(order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY)`) dengan `timingSafeEqual` (`403` bila tidak cocok).
+   - Mengabaikan `order_id` non-UUID (notifikasi test dari dashboard Midtrans).
+   - Memastikan `gross_amount` sama dengan `orders.totalIdr` (`400` bila selisih).
+   - Idempoten: notifikasi ulang untuk pesanan `paid` mengembalikan `already_paid` tanpa mengubah stok atau data.
+4. **Pembatalan 24 jam & pembayaran terlambat**:
+   - `expireUnpaidOrders` (`src/lib/orders/expire.ts`) dipanggil setiap 15 menit via `GET /api/cron/expire-orders` (`vercel.json`, dilindungi `Authorization: Bearer <CRON_SECRET>`) atau manual lewat `npm run orders:expire` (`scripts/expire-orders.ts`).
+   - Jika pembayaran `settlement`/`capture` datang setelah pesanan berstatus `cancelled`, `reviveLatePayment` mengunci baris produk (`FOR UPDATE`): bila stok masih cukup, stok dikurangi lagi dan status kembali `paid` (`revived`); bila stok tidak cukup atau produk nonaktif, status menjadi `refund_required`.
