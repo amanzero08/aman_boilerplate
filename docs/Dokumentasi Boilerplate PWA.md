@@ -165,9 +165,45 @@ Better Auth library gratis dan berlisensi MIT, tanpa batas user atau fitur yang 
 - `src/lib/auth-client.ts`: `createAuthClient` dari `better-auth/react`, mengekspor `signIn`, `signUp`, `signOut`, dan `useSession`.
 - Schema tabel (user, session, account, verification) dibuat dengan CLI Better Auth, lalu dimasukkan ke Drizzle. Periksa dokumentasi untuk perintah dan flag terbaru.
 
-### Proteksi route
+### Alur daftar dan masuk (implementasi aktif)
 
-Cek session di server component atau server action dengan `auth.api.getSession({ headers: await headers() })`. Middleware hanya dipakai sebagai lapisan pertama, misalnya pengecekan cookie sederhana.
+- **Halaman `/auth` (`src/app/auth/page.tsx`)**: Mengecek `getSession()` di server. Jika user sudah login, langsung diarahkan ke `/dashboard`; jika belum, menampilkan komponen `SplitAuth` (`src/components/auth/split-auth.tsx`).
+- **Daftar & Masuk (`src/components/auth/split-auth.tsx`)**: Form divalidasi dengan Zod (email valid, nama minimal 2 karakter, kata sandi minimal 8 karakter saat daftar), lalu memanggil `authClient.signUp.email` atau `authClient.signIn.email` (dan `authClient.signIn.social({ provider: "google" })` bila `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` terisi). Setelah berhasil, user diarahkan ke `callbackURL` (default `/dashboard`).
+- **Keluar (`src/components/auth/sign-out-button.tsx`)**: Memanggil `authClient.signOut()`, lalu `router.push("/auth")` dan `router.refresh()`.
+
+### Proteksi route (`src/lib/session.ts`)
+
+- `src/lib/session.ts` (ditandai `import "server-only"`) mengekspor dua helper server:
+  - `getSession()`: memanggil `auth.api.getSession({ headers: await headers() })`.
+  - `requireUser()`: memanggil `getSession()`, otomatis `redirect("/auth")` jika session kosong, dan mengembalikan `session.user`.
+- Contoh implementasi aktif ada di `src/app/dashboard/page.tsx`.
+- Middleware hanya dipakai sebagai lapisan pertama (opsional), bukan pengganti pengecekan session di server.
+
+### Cara menambah halaman baru yang butuh login
+
+1. Buat Server Component baru (misalnya `src/app/akun/page.tsx`).
+2. Panggil `const user = await requireUser()` di dalam komponen `async` untuk memastikan hanya user yang sudah login yang dapat mengakses halaman tersebut.
+3. Karena `next.config.ts` mengaktifkan `cacheComponents: true`, bungkus komponen `async` yang memanggil `requireUser()` atau `getSession()` dengan `<Suspense fallback={...}>` agar akses `headers()` saat runtime tetap lolos `next build`:
+
+```tsx
+import { Suspense } from "react";
+import { requireUser } from "@/lib/session";
+
+async function AccountContent() {
+  const user = await requireUser();
+  return <main>Halo, {user.name}</main>;
+}
+
+export default function AccountPage() {
+  return (
+    <Suspense fallback={<p>Memuat...</p>}>
+      <AccountContent />
+    </Suspense>
+  );
+}
+```
+
+4. Untuk Server Action atau Route Handler, panggil `getSession()` atau `requireUser()` lalu selalu cocokkan `user.id` saat membaca atau mengubah data milik user.
 
 ### Perbandingan dengan Supabase Auth
 
