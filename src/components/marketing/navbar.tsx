@@ -3,6 +3,7 @@ import Link from "next/link";
 const links = [
   { href: "#fitur", label: "Fitur" },
   { href: "#testimoni", label: "Testimoni" },
+  { href: "#harga", label: "Harga" },
 ];
 
 export function Navbar() {

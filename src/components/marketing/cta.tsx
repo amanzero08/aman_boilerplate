@@ -6,7 +6,7 @@ export function Cta() {
     <section className="border-t border-border px-[22px] py-20 md:px-14 md:py-28">
       <div className="mx-auto max-w-6xl">
         <SectionHead
-          index="03"
+          index="04"
           label="Mulai"
           title="Siap mencoba tanpa biaya awal?"
         />
