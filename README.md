@@ -23,6 +23,10 @@ Dokumentasi teknis dan keputusan desain lengkap tersimpan di [`docs/Dokumentasi 
    npm run dev
    ```
 
+## Catatan data demo (`src/lib/dummy/`)
+
+Folder `src/lib/dummy/` (`dashboard.ts`, `pricing.ts`, `portfolio.ts`, `products.ts`) hanya berisi data contoh untuk demo dan pratinjau layout. Sebelum merilis project klien, ganti seluruh referensi ke `src/lib/dummy/` dengan query database (Drizzle) atau CMS, lalu hapus folder tersebut agar data contoh tidak ikut terbawa ke produksi.
+
 ## Script yang tersedia
 
 - `npm run dev` — Menjalankan server development
