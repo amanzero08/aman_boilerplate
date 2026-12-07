@@ -141,8 +141,9 @@ Jangan pernah commit `.env.local` atau nilai rahasia.
 
 - `drizzle.config.ts` mengarah ke `src/db/schema` dan `src/db/migrations`, dengan dialect `postgresql`.
 - `src/db/index.ts` membuat koneksi dengan `postgres(DATABASE_URL, { prepare: false })`. Opsi `prepare: false` diperlukan saat memakai pooler Supabase.
-- Script di `package.json`: `db:generate`, `db:migrate`, `db:studio`.
+- Script di `package.json`: `db:generate`, `db:migrate`, `db:studio`, `db:seed`, `db:seed:products`.
 - Semua tabel, termasuk yang dibutuhkan Better Auth, didefinisikan di `src/db/schema/`.
+- **Aturan migrasi**: Perubahan skema di database nyata wajib melalui `npm run db:generate` lalu `npm run db:migrate`. Jangan menggunakan `drizzle-kit push --force` pada database yang sudah berisi data produksi.
 
 ## 7. PWA dengan Serwist
 
@@ -366,7 +367,7 @@ Saat membangun komponen, layout ini menjadi `components/auth/split-auth.tsx` dan
 Area dashboard (`/dashboard`, `/dashboard/analitik`, `/dashboard/akun`) menjadi pola standar untuk aplikasi yang membutuhkan autentikasi dan visualisasi data.
 
 1. **Struktur halaman**: `src/app/dashboard/layout.tsx` memeriksa session sekali lewat `requireUser()` dan merender `AppShell` (`src/components/layout/app-shell.tsx`). Setiap halaman di bawah `/dashboard` cukup merender kontennya tanpa mengulang kerangka navigasi. Navigasi menggunakan sidebar di desktop (`md:flex`) dan bottom bar di mobile (`md:hidden`) dengan daftar item terpusat di `src/components/layout/nav.ts`.
-2. **Pola data & isolasi user**: Semua query dashboard berada di `src/lib/queries/` (`dashboard.ts` dan `analytics.ts`) dan selalu menerima `userId` dari session (`requireUser()`). Filter `eq(orders.userId, userId)` menjamin isolasi data antar user — sudah teruji dengan dua akun berbeda.
+2. **Pola data & isolasi user**: Semua query dashboard berada di `src/lib/queries/` (`dashboard.ts` dan `analytics.ts`) dan selalu menerima `userId` dari session (`requireUser()`). Keduanya membaca tabel terpadu `orders` (`src/db/schema/orders.ts` — kolom `totalIdr`, `recipient`, `status: 'paid' | 'pending_payment' | 'cancelled'`) yang juga dipakai oleh alur Checkout E-commerce. Filter `eq(orders.userId, userId)` menjamin isolasi data antar user — sudah teruji dengan dua akun berbeda.
 3. **Filter berbasis URL**: Pada halaman Analitik (`src/app/dashboard/analitik/page.tsx`), filter rentang waktu (`?range=`) dan status (`?status=`) disimpan di query string menggunakan `<Link>` di `src/components/dashboard/analytics-filters.tsx`, sehingga pilihan filter bertahan saat di-refresh, bisa dibagikan lewat URL, dan tidak membutuhkan state client tambahan.
 4. **Pola Suspense**: Karena `next.config.ts` mengaktifkan `cacheComponents: true`, setiap komponen `async` yang memanggil `requireUser()` atau membaca `headers()` dibungkus dengan `<Suspense fallback={...}>`.
 5. **Halaman Akun**: `src/app/dashboard/akun/page.tsx` menyediakan tiga modul berbasis API Better Auth tanpa tabel tambahan:
@@ -396,13 +397,20 @@ Preset portofolio berada di route group `(portfolio)` (`/portfolio`, `/portfolio
    - `src/app/(portfolio)/portfolio/[slug]/page.tsx`: memakai `generateStaticParams` dan membungkus pembacaan `params` dengan `<Suspense>` sesuai aturan `cacheComponents: true`.
    - Aset cover memakai `next/image` (`public/portfolio/*.jpg`) dan data proyek di `src/lib/dummy/portfolio.ts` (ganti dengan foto proyek dan teks tentang nyata sebelum rilis).
 
-## 21. E-commerce (Shop)
+## 21. E-commerce (Shop) & Checkout
 
-Preset e-commerce berada di route group `(shop)` (`/shop`, `/shop/[slug]`, `/keranjang`) dengan karakter **Noir Atelier**.
+Preset e-commerce berada di route group `(shop)` (`/shop`, `/shop/[slug]`, `/keranjang`, `/checkout`, `/checkout/sukses/[id]`) dengan karakter **Noir Atelier**.
 
-1. **Isolasi theme & keranjang**: `src/app/(shop)/layout.tsx` membungkus halaman dengan `CartProvider` (`src/lib/cart.tsx`) dan `data-theme="noir"` (`relative isolate flex min-h-dvh flex-col bg-background text-foreground`) agar selalu tampil gelap hangat tanpa memengaruhi theme landing atau dashboard.
-2. **Data & aset produk**: `src/lib/dummy/products.ts` menyimpan daftar produk dengan harga integer Rupiah dan stok, dipasangkan dengan foto di `public/shop/*.jpg` (ganti dengan tabel Drizzle `products` dan foto produk nyata saat siap produksi).
-3. **Katalog & detail produk**:
-   - `src/app/(shop)/shop/page.tsx`: grid 2 kolom di mobile dan 3 kolom di desktop dengan badge stok (`Sisa N`) untuk stok $\le 3$.
-   - `src/app/(shop)/shop/[slug]/page.tsx`: memakai `generateStaticParams` dan `<Suspense>` untuk membaca `params` sesuai `cacheComponents: true`, serta tombol `AddToCart` (`src/components/shop/add-to-cart.tsx`).
-4. **Keranjang berbasis `localStorage`**: `src/lib/cart.tsx` menyimpan keranjang di `localStorage` (`shop-cart-v1`) dengan state `ready` agar aman dari mismatch hydration, dan `src/app/(shop)/keranjang/page.tsx` menyediakan ubah jumlah, hapus item, ringkasan subtotal, serta tombol checkout yang dinonaktifkan sampai alur pembayaran dibuat.
+1. **Isolasi theme & keranjang**: `src/app/(shop)/layout.tsx` membungkus halaman dengan `CartProvider` (`src/lib/cart.tsx`, menerima `authed` dan `initialItems` dari server) serta `data-theme="noir"` (`relative isolate flex min-h-dvh flex-col bg-background text-foreground`) agar selalu tampil gelap hangat tanpa memengaruhi theme landing atau dashboard.
+2. **Skema katalog, keranjang, dan pesanan**:
+   - `products` (`src/db/schema/products.ts`): menyimpan katalog (`slug`, `priceIdr`, `stock`, `active`), di-seed lewat `npm run db:seed:products` (`src/db/seed-products.ts`) dari `src/lib/dummy/products.ts`.
+   - `cart_items` (`src/db/schema/cart.ts`): kunci komposit `(userId, productId)` untuk user login.
+   - `orders` & `order_items` (`src/db/schema/orders.ts`): satu tabel `orders` bersama Dashboard (`uuid`, `status`, `subtotalIdr`, `shippingIdr`, `totalIdr`, alamat, `paymentMethod`, instruksi/redirect pembayaran) dan salinan item transaksi di `order_items` agar riwayat tidak berubah bila katalog diubah.
+3. **Katalog & detail dinamis**:
+   - `src/app/(shop)/shop/page.tsx` dan `src/app/(shop)/shop/[slug]/page.tsx` memakai `connection()` di dalam `<Suspense>` untuk membaca produk aktif (`src/lib/queries/products.ts`) secara real-time saat request.
+4. **Keranjang persisten & merge tamu**:
+   - Pengunjung anonim memakai `localStorage` (`shop-cart-v1`). Saat user login, `CartProvider` menghapus `localStorage` secara sinkron lalu menggabungkan isinya ke `cart_items` lewat `mergeCart` (`src/lib/actions/cart.ts`). Setiap aksi dibatasi oleh stok produk dan `MAX_QTY = 99`.
+5. **Checkout server-side & adapter pembayaran**:
+   - `placeOrder` (`src/lib/actions/checkout.ts`) memvalidasi alamat (`src/lib/checkout/schema.ts`), mengunci baris produk (`FOR UPDATE`), menghitung ulang subtotal + ongkir (`SHIPPING_IDR` di `src/lib/checkout/config.ts`) dari database, mengurangi stok, dan mengosongkan `cart_items` dalam satu transaksi.
+   - Adapter pembayaran di `src/lib/payments/index.ts` menyediakan `transfer` manual (menggunakan `BANK_NAME`, `BANK_ACCOUNT_NUMBER`, `BANK_ACCOUNT_NAME`) dan siap ditambah gateway redirect seperti Midtrans atau Xendit.
+   - Pesanan `pending_payment` yang melewati 24 jam dapat dibatalkan beserta pengembalian stoknya lewat `cancelExpiredOrders` (`src/lib/checkout/expire.ts`, dipicu melalui `POST /api/cron/expire-orders` dengan `CRON_SECRET`).
