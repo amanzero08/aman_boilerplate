@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { CartLink } from "@/components/shop/cart-link";
+import { CartProvider } from "@/lib/cart";
+
+export default function ShopLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <CartProvider>
+      <div
+        data-theme="noir"
+        className="relative isolate flex min-h-dvh flex-col bg-background font-sans text-foreground"
+      >
+        <header className="flex h-20 items-center justify-between px-[22px] md:px-14">
+          <Link href="/shop" className="font-display text-2xl italic">
+            {process.env.NEXT_PUBLIC_APP_NAME ?? "Atelier"}
+          </Link>
+          <nav className="flex items-center gap-6 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            <Link href="/shop" className="hover:text-foreground">
+              Koleksi
+            </Link>
+            <CartLink />
+          </nav>
+        </header>
+        <main className="flex-1">{children}</main>
+      </div>
+    </CartProvider>
+  );
+}
+

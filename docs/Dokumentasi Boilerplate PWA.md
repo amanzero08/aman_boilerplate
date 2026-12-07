@@ -395,3 +395,14 @@ Preset portofolio berada di route group `(portfolio)` (`/portfolio`, `/portfolio
    - `src/app/(portfolio)/portfolio/page.tsx`: grid asimetris 2 kolom (`md:mt-24` pada item ganjil) dengan transisi hover lambat `800ms`.
    - `src/app/(portfolio)/portfolio/[slug]/page.tsx`: memakai `generateStaticParams` dan membungkus pembacaan `params` dengan `<Suspense>` sesuai aturan `cacheComponents: true`.
    - Aset cover memakai `next/image` (`public/portfolio/*.jpg`) dan data proyek di `src/lib/dummy/portfolio.ts` (ganti dengan foto proyek dan teks tentang nyata sebelum rilis).
+
+## 21. E-commerce (Shop)
+
+Preset e-commerce berada di route group `(shop)` (`/shop`, `/shop/[slug]`, `/keranjang`) dengan karakter **Noir Atelier**.
+
+1. **Isolasi theme & keranjang**: `src/app/(shop)/layout.tsx` membungkus halaman dengan `CartProvider` (`src/lib/cart.tsx`) dan `data-theme="noir"` (`relative isolate flex min-h-dvh flex-col bg-background text-foreground`) agar selalu tampil gelap hangat tanpa memengaruhi theme landing atau dashboard.
+2. **Data & aset produk**: `src/lib/dummy/products.ts` menyimpan daftar produk dengan harga integer Rupiah dan stok, dipasangkan dengan foto di `public/shop/*.jpg` (ganti dengan tabel Drizzle `products` dan foto produk nyata saat siap produksi).
+3. **Katalog & detail produk**:
+   - `src/app/(shop)/shop/page.tsx`: grid 2 kolom di mobile dan 3 kolom di desktop dengan badge stok (`Sisa N`) untuk stok $\le 3$.
+   - `src/app/(shop)/shop/[slug]/page.tsx`: memakai `generateStaticParams` dan `<Suspense>` untuk membaca `params` sesuai `cacheComponents: true`, serta tombol `AddToCart` (`src/components/shop/add-to-cart.tsx`).
+4. **Keranjang berbasis `localStorage`**: `src/lib/cart.tsx` menyimpan keranjang di `localStorage` (`shop-cart-v1`) dengan state `ready` agar aman dari mismatch hydration, dan `src/app/(shop)/keranjang/page.tsx` menyediakan ubah jumlah, hapus item, ringkasan subtotal, serta tombol checkout yang dinonaktifkan sampai alur pembayaran dibuat.
