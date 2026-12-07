@@ -6,6 +6,7 @@ import { cartItems, orderItems, orders, products } from "@/db/schema";
 import { SHIPPING_IDR } from "@/lib/checkout/config";
 import { checkoutSchema } from "@/lib/checkout/schema";
 import { getProvider } from "@/lib/payments";
+import { expireUnpaidOrders } from "@/lib/orders/expire";
 import { getSession } from "@/lib/session";
 
 class CheckoutError extends Error {}
@@ -26,6 +27,10 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   const provider = getProvider(v.paymentMethod);
   if (!provider)
     return { ok: false, error: "Metode pembayaran tidak tersedia." };
+
+  await expireUnpaidOrders().catch((err) =>
+    console.error("[checkout] gagal membersihkan pesanan kedaluwarsa", err)
+  );
 
   let orderId: string;
   let totalIdr: number;
