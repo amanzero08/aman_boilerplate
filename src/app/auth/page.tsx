@@ -1,16 +1,29 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
 import { SplitAuth } from "@/components/auth/split-auth";
+import { getSession } from "@/lib/session";
 
-async function AuthGate() {
+type SearchParams = Promise<{ mode?: string }>;
+
+async function AuthGate({ searchParams }: { searchParams: SearchParams }) {
   const session = await getSession();
   if (session) redirect("/dashboard");
 
-  return <SplitAuth quote="Aplikasi yang terasa dirancang, bukan dirakit." />;
+  const { mode } = await searchParams;
+
+  return (
+    <SplitAuth
+      initialMode={mode === "register" ? "register" : "login"}
+      quote="Aplikasi yang terasa dirancang, bukan dirakit."
+    />
+  );
 }
 
-export default function AuthPage() {
+export default function AuthPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
     <Suspense
       fallback={
@@ -19,7 +32,7 @@ export default function AuthPage() {
         </main>
       }
     >
-      <AuthGate />
+      <AuthGate searchParams={searchParams} />
     </Suspense>
   );
 }

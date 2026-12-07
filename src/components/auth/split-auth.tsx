@@ -28,15 +28,17 @@ const TITLES: Record<Mode, string> = {
 
 export function SplitAuth({
   quote,
+  initialMode = "login",
   callbackURL = "/dashboard",
   className,
 }: {
   quote: string;
+  initialMode?: Mode;
   callbackURL?: string;
   className?: string;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
