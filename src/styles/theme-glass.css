@@ -30,19 +30,10 @@
     radial-gradient(50% 40% at 90% 100%, oklch(0.6 0.15 265 / 0.14), transparent 70%);
 }
 
-/* Fallback default agar kartu tetap terlihat di theme lain (misalnya Ivory). */
-.glass-panel {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-token);
-  background: var(--muted);
-}
-
 /* Panel kaca untuk kartu dashboard. Pakai kelas ini di komponen, bukan style inline. */
 [data-theme="glass"] .glass-panel {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-token);
-  background: oklch(1 0 0 / 0.035);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  background: oklch(1 0 0 / 0.035);
 }
 

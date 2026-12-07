@@ -120,6 +120,13 @@
 @import "../styles/theme-ivory.css";
 @import "../styles/theme-glass.css";
 
+/* Panel umum, dipakai semua theme. Nilainya mengikuti token theme aktif. */
+.glass-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-token);
+  background: color-mix(in oklch, var(--foreground) 3%, transparent);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -113,12 +113,12 @@ export async function getDashboardData(userId: string) {
 
   const stats = [
     {
-      label: "Pendapatan bulan ini",
+      label: "Pendapatan (lunas)",
       value: formatRupiahShort(currentMonth.total),
       ...formatDelta(currentMonth.total, prevMonth.total),
     },
     {
-      label: "Total pesanan",
+      label: "Pesanan bulan ini",
       value: currentMonth.count.toLocaleString("id-ID"),
       ...formatDelta(currentMonth.count, prevMonth.count),
     },
