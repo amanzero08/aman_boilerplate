@@ -1,6 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { CartLink } from "@/components/shop/cart-link";
+import { loadCart } from "@/lib/actions/cart";
 import { CartProvider } from "@/lib/cart";
+import { getSession } from "@/lib/session";
 
 export default function ShopLayout({
   children,
@@ -8,7 +11,20 @@ export default function ShopLayout({
   children: React.ReactNode;
 }) {
   return (
-    <CartProvider>
+    <Suspense
+      fallback={<div data-theme="noir" className="min-h-dvh bg-background" />}
+    >
+      <ShopShell>{children}</ShopShell>
+    </Suspense>
+  );
+}
+
+async function ShopShell({ children }: { children: React.ReactNode }) {
+  const session = await getSession();
+  const initialItems = session ? await loadCart() : null;
+
+  return (
+    <CartProvider authed={!!session} initialItems={initialItems}>
       <div
         data-theme="noir"
         className="relative isolate flex min-h-dvh flex-col bg-background font-sans text-foreground"
@@ -29,4 +45,3 @@ export default function ShopLayout({
     </CartProvider>
   );
 }
-

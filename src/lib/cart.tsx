@@ -1,6 +1,20 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
+import {
+  addToCart,
+  loadCart,
+  mergeCart,
+  removeFromCart,
+  setCartQty,
+} from "@/lib/actions/cart";
 
 export type CartItem = {
   slug: string;
@@ -23,27 +37,71 @@ type CartContextValue = {
 const STORAGE_KEY = "shop-cart-v1";
 const CartContext = createContext<CartContextValue | null>(null);
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [ready, setReady] = useState(false);
+function readLocal(): CartItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as CartItem[]) : [];
+  } catch {
+    return [];
+  }
+}
 
-  // Muat keranjang setelah mount agar tidak terjadi mismatch saat hydration.
+export function CartProvider({
+  children,
+  authed,
+  initialItems,
+}: {
+  children: React.ReactNode;
+  authed: boolean;
+  initialItems: CartItem[] | null;
+}) {
+  const [items, setItems] = useState<CartItem[]>(initialItems ?? []);
+  const [ready, setReady] = useState(false);
+  const [, startTransition] = useTransition();
+
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw));
-    } catch {
-      // Data rusak diabaikan, keranjang mulai dari kosong.
+    const local = readLocal();
+
+    if (!authed) {
+      setItems(local);
+      setReady(true);
+      return;
     }
+
+    // User sudah login: hapus localStorage secara sinkron agar StrictMode tidak merge dua kali, lalu gabungkan ke database.
+    if (local.length > 0) {
+      localStorage.removeItem(STORAGE_KEY);
+      (async () => {
+        await mergeCart(local.map((i) => ({ slug: i.slug, qty: i.qty })));
+        setItems(await loadCart());
+        setReady(true);
+      })();
+      return;
+    }
+
     setReady(true);
+    // Hanya saat mount. Keadaan awal sudah dikirim dari server.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Tamu: simpan ke localStorage setiap perubahan.
   useEffect(() => {
-    if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items, ready]);
+    if (ready && !authed)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }, [items, ready, authed]);
 
   const value = useMemo<CartContextValue>(() => {
-    const add: CartContextValue["add"] = (item) =>
+    // Setelah aksi ke server, ambil ulang agar stok dan batas jumlah ikut terbaru.
+    const sync = (action: () => Promise<unknown>) =>
+      startTransition(async () => {
+        try {
+          await action();
+        } finally {
+          setItems(await loadCart());
+        }
+      });
+
+    const add: CartContextValue["add"] = (item) => {
       setItems((prev) => {
         const found = prev.find((i) => i.slug === item.slug);
         return found
@@ -52,16 +110,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             )
           : [...prev, { ...item, qty: 1 }];
       });
+      if (authed) sync(() => addToCart(item.slug));
+    };
 
-    const setQty: CartContextValue["setQty"] = (slug, qty) =>
+    const setQty: CartContextValue["setQty"] = (slug, qty) => {
       setItems((prev) =>
         qty <= 0
           ? prev.filter((i) => i.slug !== slug)
           : prev.map((i) => (i.slug === slug ? { ...i, qty } : i))
       );
+      if (authed) sync(() => setCartQty(slug, qty));
+    };
 
-    const remove: CartContextValue["remove"] = (slug) =>
+    const remove: CartContextValue["remove"] = (slug) => {
       setItems((prev) => prev.filter((i) => i.slug !== slug));
+      if (authed) sync(() => removeFromCart(slug));
+    };
 
     return {
       items,
@@ -72,7 +136,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setQty,
       remove,
     };
-  }, [items, ready]);
+  }, [items, ready, authed, startTransition]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
@@ -82,4 +146,3 @@ export function useCart() {
   if (!ctx) throw new Error("useCart harus dipakai di dalam CartProvider");
   return ctx;
 }
-
