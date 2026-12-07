@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, products } from "@/db/schema";
+import { sendOrderPaidEmail } from "@/lib/email/order-paid";
 import { verifySignature } from "@/lib/payments/midtrans";
 
 type Notification = {
@@ -44,6 +45,9 @@ export async function POST(request: Request) {
     const result = await markPaid(body.order_id, amount);
     if (result === "amount_mismatch")
       return new Response("Amount mismatch", { status: 400 });
+    if (result === "paid" || result === "revived") {
+      await sendOrderPaidEmail(body.order_id);
+    }
     return Response.json({ result });
   }
 
