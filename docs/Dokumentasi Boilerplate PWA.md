@@ -384,3 +384,14 @@ Preset landing page berada di route group `(marketing)` (`src/app/(marketing)/pa
 3. **Pola `SectionHead` dengan penomoran**: `src/components/marketing/section-head.tsx` memisahkan tiap section dengan hairline rule (`border-t border-foreground`) dan label bernomor (`01 — Fitur`, `02 — Testimoni`, `03 — Mulai`).
 4. **Dukungan `?mode=register` di `/auth`**: `src/app/auth/page.tsx` membaca `searchParams` (`Promise<{ mode?: string }>`) di dalam `<Suspense>` dan meneruskan `initialMode` (`"register"` atau `"login"`) ke `SplitAuth` (`src/components/auth/split-auth.tsx`), sehingga tombol Daftar dari landing langsung membuka tab Daftar.
 5. **Catatan sebelum publikasi**: Teks kutipan dan identitas pelanggan di `src/components/marketing/testimonial.tsx` masih contoh — ganti dengan testimoni nyata atau hapus section-nya sebelum rilis.
+
+## 20. Portofolio (Noir Atelier)
+
+Preset portofolio berada di route group `(portfolio)` (`/portfolio`, `/portfolio/[slug]`, `/portfolio/tentang`) dengan karakter **Noir Atelier**.
+
+1. **Isolasi theme per route group**: `src/app/(portfolio)/layout.tsx` memasang `data-theme="noir"` pada pembungkus utama, sehingga area portofolio selalu tampil dalam palet gelap hangat + aksen champagne tanpa mengubah `DEFAULT_THEME` untuk landing atau dashboard.
+2. **Token & Font Noir**: `src/styles/theme-noir.css` mendefinisikan variabel `[data-theme="noir"]` dan grain latar halus, dipasangkan dengan `Cormorant_Garamond` (`--font-cormorant`) di `src/lib/fonts.ts` dan diimpor di `src/app/globals.css`.
+3. **Galeri & Detail Proyek**:
+   - `src/app/(portfolio)/portfolio/page.tsx`: grid asimetris 2 kolom (`md:mt-24` pada item ganjil) dengan transisi hover lambat `800ms`.
+   - `src/app/(portfolio)/portfolio/[slug]/page.tsx`: memakai `generateStaticParams` dan membungkus pembacaan `params` dengan `<Suspense>` sesuai aturan `cacheComponents: true`.
+   - Aset cover memakai `next/image` (`public/portfolio/*.svg`) dan data proyek di `src/lib/dummy/portfolio.ts` (ganti dengan foto proyek dan teks tentang nyata sebelum rilis).

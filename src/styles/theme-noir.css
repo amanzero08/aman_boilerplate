@@ -1,0 +1,34 @@
+/* Noir Atelier: gelap, hangat, premium. Hanya mode gelap. */
+[data-theme="noir"],
+[data-theme="noir"].dark {
+  color-scheme: dark;
+  --background: oklch(0.17 0.012 60);
+  --foreground: oklch(0.93 0.015 80);
+  --primary: oklch(0.8 0.09 85);
+  --primary-fg: oklch(0.17 0.012 60);
+  --primary-foreground: oklch(0.17 0.012 60);
+  --muted: oklch(0.22 0.012 60);
+  --muted-fg: oklch(0.62 0.02 70);
+  --border: oklch(0.28 0.012 60);
+  --input: oklch(0.21 0.012 60);
+  --radius-token: 0.125rem;
+  --font-display-token: var(--font-cormorant);
+  --font-body-token: var(--font-instrument);
+  --display-weight: 300;
+}
+
+/* Grain halus di latar, sangat samar. */
+[data-theme="noir"] body::before,
+[data-theme="noir"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image:
+    radial-gradient(circle at 20% 10%, #fff 0 0.5px, transparent 1px),
+    radial-gradient(circle at 80% 70%, #fff 0 0.5px, transparent 1px);
+  background-size: 3px 3px, 4px 4px;
+}
+

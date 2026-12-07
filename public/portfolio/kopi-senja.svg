@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <defs>
+    <linearGradient id="bg-ks" x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#241e19" />
+      <stop offset="100%" stop-color="#15120f" />
+    </linearGradient>
+    <radialGradient id="sun-ks" cx="50%" cy="42%" r="36%">
+      <stop offset="0%" stop-color="#e5cb94" stop-opacity="0.32" />
+      <stop offset="60%" stop-color="#9b7846" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#15120f" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg-ks)" />
+  <rect width="800" height="1000" fill="url(#sun-ks)" />
+  <circle cx="400" cy="420" r="170" stroke="#e2cc9c" stroke-opacity="0.35" stroke-width="1.5" />
+  <circle cx="400" cy="420" r="120" stroke="#e2cc9c" stroke-opacity="0.2" stroke-width="1" />
+  <path d="M250 560 H550 L515 730 C508 760 482 780 450 780 H350 C318 780 292 760 285 730 Z" fill="#1d1916" stroke="#e2cc9c" stroke-opacity="0.4" stroke-width="1.5" />
+  <path d="M542 595 H582 C608 595 626 614 626 640 C626 666 608 685 582 685 H525" stroke="#e2cc9c" stroke-opacity="0.35" stroke-width="1.5" />
+  <line x1="160" y1="780" x2="640" y2="780" stroke="#e2cc9c" stroke-opacity="0.28" stroke-width="1" />
+</svg>
+

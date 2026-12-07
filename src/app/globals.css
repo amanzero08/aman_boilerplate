@@ -119,6 +119,7 @@
 
 @import "../styles/theme-ivory.css";
 @import "../styles/theme-glass.css";
+@import "../styles/theme-noir.css";
 
 /* Panel umum, dipakai semua theme. Nilainya mengikuti token theme aktif. */
 .glass-panel {

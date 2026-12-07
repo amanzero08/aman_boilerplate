@@ -1,4 +1,5 @@
 import {
+  Cormorant_Garamond,
   Geist,
   Instrument_Sans,
   JetBrains_Mono,
@@ -39,6 +40,14 @@ export const jetbrainsMono = JetBrains_Mono({
   weight: ["400"],
 });
 
+// Noir Atelier: display Cormorant Garamond, body Instrument Sans
+export const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  variable: "--font-cormorant",
+  weight: ["300", "400", "500"],
+  style: ["normal", "italic"],
+});
+
 // Semua font dimuat sekali. Theme menentukan mana yang dipakai. Dipakai di <html className={fontVariables}>
 export const fontVariables = [
   newsreader.variable,
@@ -46,4 +55,5 @@ export const fontVariables = [
   spaceGrotesk.variable,
   geist.variable,
   jetbrainsMono.variable,
+  cormorant.variable,
 ].join(" ");
