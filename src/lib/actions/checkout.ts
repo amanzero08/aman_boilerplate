@@ -124,6 +124,28 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
     return { ok: true, orderId, redirectUrl };
   } catch (err) {
     console.error("[checkout] gagal memulai pembayaran", { orderId, err });
+    await db.transaction(async (tx) => {
+      await tx
+        .update(orders)
+        .set({ status: "cancelled" })
+        .where(eq(orders.id, orderId));
+
+      const items = await tx
+        .select({ productId: orderItems.productId, qty: orderItems.qty })
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId));
+
+      for (const item of items) {
+        if (!item.productId) continue;
+        await tx
+          .update(products)
+          .set({
+            stock: sql`${products.stock} + ${item.qty}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(products.id, item.productId));
+      }
+    });
     return { ok: true, orderId, redirectUrl: null };
   }
 }

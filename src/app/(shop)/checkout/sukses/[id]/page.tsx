@@ -56,8 +56,9 @@ async function OrderSuccessContent({
                 Batas pembayaran berakhir
               </p>
               <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-                Pesanan ini sudah dibatalkan otomatis karena tidak dibayar
-                dalam 24 jam. Stok produk telah dikembalikan.
+                Pesanan ini dibatalkan karena pembayaran tidak selesai atau
+                layanan pembayaran sedang tidak tersedia. Stok produk telah
+                dikembalikan dan Anda dapat mencoba lagi dari koleksi.
               </p>
             </div>
           ) : isPaid ? (
