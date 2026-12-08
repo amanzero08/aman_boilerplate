@@ -30,6 +30,14 @@ export async function POST(request: Request) {
   }
 
   if (!verifySignature(body)) {
+    const key = process.env.MIDTRANS_SERVER_KEY ?? "";
+    console.error("[midtrans] Invalid signature", {
+      order_id: body.order_id,
+      status_code: body.status_code,
+      gross_amount: body.gross_amount,
+      keyPrefix: key.slice(0, 12),
+      keyLength: key.length,
+    });
     return new Response("Invalid signature", { status: 403 });
   }
 
