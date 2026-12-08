@@ -437,3 +437,98 @@ Pembayaran otomatis menggunakan adapter **Midtrans Snap** (`src/lib/payments/mid
 5. **Notifikasi email pembeli**:
    - Saat webhook Midtrans memindahkan status pesanan menjadi `paid` atau `revived` (bukan pada notifikasi duplikat `already_paid`), `sendOrderPaidEmail` (`src/lib/email/order-paid.ts`) mengirim bukti pembayaran via **Resend** (`RESEND_API_KEY`, `EMAIL_FROM`).
    - Pengiriman email memakai batas waktu `AbortSignal.timeout(5000)` dan dibungkus `try/catch` agar keterlambatan atau kegagalan email tidak menggagalkan respons `200` webhook. Untuk uji lokal tanpa domain, gunakan `onboarding@resend.dev`; untuk produksi, verifikasi domain pengirim dengan SPF dan DKIM.
+
+
+## 23. Deployment ke Vercel & Supabase
+
+Bagian ini mencatat urutan deployment yang sudah teruji, termasuk jebakan yang sempat muncul. Tujuannya agar project berikutnya tidak mengulang masalah yang sama.
+
+### 23.1 Prasyarat
+
+- Repository sudah bersih: `git status` tidak menampilkan `.env.local`, dan `git ls-files | grep .env` hanya menampilkan `.env.example`.
+- `npx tsc --noEmit` dan `npm run build` lulus secara lokal.
+- Akun Supabase, Vercel, Midtrans (sandbox), dan Resend sudah dibuat.
+
+### 23.2 Database produksi (Supabase)
+
+1. Buat project Supabase baru. Jangan pakai database lokal.
+2. Ambil connection string dari **Connect → Transaction pooler** (port `6543`). Username berbentuk `postgres.<ref>`.
+3. Jika password mengandung karakter khusus (`@`, `#`, `/`, `%`), encode dulu sebelum dimasukkan ke URL.
+4. Jalankan migrasi dari laptop, **bukan seed**:
+
+   ```bash
+   DATABASE_URL="<pooler-produksi>" npm run db:migrate
+   ```
+
+5. Verifikasi di Table Editor bahwa tabel `user`, `session`, `account`, `verification`, `products`, `orders`, `order_items`, dan `cart_items` ada.
+6. Isi katalog hanya dengan produk sungguhan:
+
+   ```bash
+   DATABASE_URL="<pooler-produksi>" npm run db:seed:products
+   ```
+
+   `db:seed` (pesanan dummy) **jangan** dijalankan di produksi.
+
+Aturan: jangan pakai `drizzle-kit push --force` di database yang punya data, dan jangan mengubah file migrasi yang sudah pernah dijalankan. Perubahan skema selalu lewat migrasi baru.
+
+### 23.3 Variabel environment (Vercel)
+
+Semua variabel dari `.env.example` harus diisi di **Settings → Environment Variables** untuk scope **Production**. Nilai produksi tidak boleh disalin dari `.env.local`.
+
+| Variabel | Catatan |
+|---|---|
+| `DATABASE_URL` | Connection string pooler produksi |
+| `BETTER_AUTH_SECRET` | Buat baru dengan `openssl rand -base64 32`, jangan pakai nilai lokal |
+| `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL` | Domain produksi, tanpa garis miring di akhir |
+| `CRON_SECRET` | Buat baru. Vercel mengirimnya otomatis ke endpoint cron |
+| `MIDTRANS_SERVER_KEY` | Server Key sandbox saat ini (berawalan `SB-`) |
+| `MIDTRANS_IS_PRODUCTION` | `false` sampai akun produksi terverifikasi |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Key baru, dan domain pengirim yang sudah terverifikasi |
+| `BANK_*` | Data rekening untuk metode transfer manual |
+
+Setiap kali mengubah variabel, lakukan **Redeploy**. Variabel hanya dibaca saat deployment dibuat, jadi deployment lama tetap memakai nilai lama.
+
+### 23.4 Midtrans
+
+1. Di dashboard sandbox, isi **Payment Notification URL** dengan:
+
+   ```
+   https://<domain-produksi>/api/payments/midtrans
+   ```
+
+2. Server Key di Vercel harus sama persis dengan Server Key sandbox yang aktif. Setelah key dibuat ulang, nilai lama tidak berlaku lagi.
+3. Simulasi pembayaran: pilih metode di Snap agar transaksi tercatat, lalu bayar lewat simulator sandbox.
+
+Verifikasi webhook mengikuti signature `SHA512(order_id + status_code + gross_amount + server_key)`. Jika `403`, penyebab paling umum adalah key yang belum cocok atau deployment yang belum diredeploy.
+
+### 23.5 Resend
+
+- Untuk uji awal, `onboarding@resend.dev` hanya mengirim ke alamat akun Resend pemilik.
+- Untuk pembeli sungguhan, verifikasi domain pengirim dengan SPF dan DKIM di Resend, lalu ubah `EMAIL_FROM` ke alamat di domain itu.
+
+### 23.6 Cron (Vercel Hobby)
+
+- `vercel.json` memakai jadwal harian (`0 2 * * *`), karena jadwal per 15 menit membutuhkan paket Pro.
+- Pesanan yang belum dibayar juga dibersihkan **saat checkout** (`expireUnpaidOrders` di awal `placeOrder`), sehingga stok tidak tertahan lama walau cron jarang berjalan.
+
+### 23.7 Troubleshooting
+
+| Gejala di Vercel Logs | Penyebab | Perbaikan |
+|---|---|---|
+| `getaddrinfo ENOTFOUND db.<ref>.supabase.co` | Host direct Supabase tidak bisa diakses dari Vercel | Ganti `DATABASE_URL` ke Transaction pooler, lalu Redeploy |
+| `relation "user" does not exist` | Migrasi belum dijalankan di database produksi | Jalankan `npm run db:migrate` dengan `DATABASE_URL` produksi |
+| `500` pada `/api/auth/sign-up/email` | Variabel auth belum lengkap atau database tidak bisa dihubungi | Cek `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL`, lalu Redeploy |
+| Webhook `403 Invalid signature` | Server Key di Vercel tidak cocok, atau deployment lama | Samakan key, lalu Redeploy dan kirim ulang notifikasi |
+| Webhook `200` tapi email tidak datang | Domain pengirim Resend belum terverifikasi | Verifikasi SPF dan DKIM, atau kirim ke alamat akun pemilik untuk uji |
+| `401` pada `/api/cron/expire-orders` | Header `Authorization` tidak cocok | Pastikan `CRON_SECRET` di Vercel sama dengan yang dipakai endpoint |
+
+### 23.8 Checklist sebelum menganggap deployment selesai
+
+- [ ] Tabel produksi lengkap dan `products` berisi produk sungguhan.
+- [ ] Daftar dan masuk berhasil di domain produksi.
+- [ ] Checkout Midtrans sampai ke Snap, dan pembayaran sandbox mengubah status ke `paid`.
+- [ ] Email konfirmasi masuk ke alamat tujuan.
+- [ ] Notifikasi ulang menghasilkan `already_paid` dan tidak mengirim email dua kali.
+- [ ] `/manifest.webmanifest` dan ketiga ikon di `public/icons/` bisa dimuat.
+- [ ] Tidak ada log debugging yang tertinggal di `src/`.
+- [ ] Secret yang pernah terlihat di percakapan sudah dirotasi.
