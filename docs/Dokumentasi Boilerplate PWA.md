@@ -426,7 +426,7 @@ Pembayaran otomatis menggunakan adapter **Midtrans Snap** (`src/lib/payments/mid
    - `refund_required`: pembayaran masuk terlambat setelah pesanan dibatalkan, tetapi stok produk tidak lagi mencukupi — perlu pengembalian dana manual dari dashboard Midtrans.
 2. **Aturan pendapatan**: Dashboard (`src/lib/queries/dashboard.ts`) dan Analitik (`src/lib/queries/analytics.ts`) hanya menghitung pesanan berstatus `paid` (`eq(orders.status, "paid")`) sebagai pendapatan. Pesanan `cancelled` dan `refund_required` tidak dihitung ke pendapatan, sementara rincian `byStatus` di Analitik tetap menampilkan keempat status.
 3. **Alur webhook (`POST /api/payments/midtrans`)**:
-   - Memverifikasi `signature_key` (`SHA512(order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY)`) dengan `timingSafeEqual` (`403` bila tidak cocok).
+   - Memverifikasi `signature_key` (`SHA512(order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY)`) dengan `timingSafeEqual`; bila tidak cocok, melakukan fallback verifikasi langsung ke Midtrans Status API (`GET /v2/{order_id}/status` via `getTransactionStatus`) sebelum mengembalikan `403`.
    - Mengabaikan `order_id` non-UUID (notifikasi test dari dashboard Midtrans).
    - Memastikan `gross_amount` sama dengan `orders.totalIdr` (`400` bila selisih).
    - Idempoten: notifikasi ulang untuk pesanan `paid` mengembalikan `already_paid` tanpa mengubah stok atau data.
