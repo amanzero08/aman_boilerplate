@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SplitAuth } from "@/components/auth/split-auth";
 import { getSession } from "@/lib/session";
@@ -6,8 +7,15 @@ import { getSession } from "@/lib/session";
 type SearchParams = Promise<{ mode?: string }>;
 
 async function AuthGate({ searchParams }: { searchParams: SearchParams }) {
-  const session = await getSession();
-  if (session) redirect("/dashboard");
+  const cookieStore = await cookies();
+  const hasSessionCookie = cookieStore
+    .getAll()
+    .some((c) => c.name.includes("session_token"));
+
+  if (hasSessionCookie) {
+    const session = await getSession();
+    if (session) redirect("/dashboard");
+  }
 
   const { mode } = await searchParams;
 
