@@ -36,6 +36,38 @@ export function verifySignature(p: {
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
+export async function getTransactionStatus(orderId: string): Promise<{
+  ok: boolean;
+  status: number;
+  transaction_status?: string;
+  fraud_status?: string;
+  gross_amount?: string;
+}> {
+  const apiBase =
+    process.env.MIDTRANS_IS_PRODUCTION === "true"
+      ? "https://api.midtrans.com"
+      : "https://api.sandbox.midtrans.com";
+  const auth = Buffer.from(`${serverKey()}:`).toString("base64");
+  const res = await fetch(
+    `${apiBase}/v2/${encodeURIComponent(orderId)}/status`,
+    {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Basic ${auth}`,
+      },
+    }
+  );
+  if (!res.ok) {
+    return { ok: false, status: res.status };
+  }
+  const data = (await res.json()) as {
+    transaction_status?: string;
+    fraud_status?: string;
+    gross_amount?: string;
+  };
+  return { ok: true, status: res.status, ...data };
+}
+
 export async function createSnapTransaction(
   orderId: string,
   grossAmount: number

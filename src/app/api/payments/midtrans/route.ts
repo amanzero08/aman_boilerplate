@@ -2,7 +2,10 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, products } from "@/db/schema";
 import { sendOrderPaidEmail } from "@/lib/email/order-paid";
-import { verifySignature } from "@/lib/payments/midtrans";
+import {
+  getTransactionStatus,
+  verifySignature,
+} from "@/lib/payments/midtrans";
 
 type Notification = {
   order_id: string;
@@ -29,24 +32,29 @@ export async function POST(request: Request) {
     return Response.json({ ignored: true });
   }
 
+  let status = body.transaction_status;
+  let fraudStatus = body.fraud_status;
+  let grossAmount = body.gross_amount;
+
   if (!verifySignature(body)) {
-    const key = process.env.MIDTRANS_SERVER_KEY ?? "";
-    console.error("[midtrans] Invalid signature", {
-      order_id: body.order_id,
-      status_code: body.status_code,
-      gross_amount: body.gross_amount,
-      keyPrefix: key.slice(0, 12),
-      keyLength: key.length,
-    });
-    return new Response("Invalid signature", { status: 403 });
+    const verified = await getTransactionStatus(body.order_id);
+    if (!verified.ok || !verified.transaction_status || !verified.gross_amount) {
+      console.error("[midtrans] Signature & status API verification failed", {
+        order_id: body.order_id,
+        apiStatus: verified.status,
+      });
+      return new Response("Invalid signature", { status: 403 });
+    }
+    status = verified.transaction_status;
+    fraudStatus = verified.fraud_status;
+    grossAmount = verified.gross_amount;
   }
 
-  const amount = Number(body.gross_amount);
-  const status = body.transaction_status;
+  const amount = Number(grossAmount);
 
   const isPaid =
     status === "settlement" ||
-    (status === "capture" && body.fraud_status === "accept");
+    (status === "capture" && fraudStatus === "accept");
   const isFailed = ["deny", "cancel", "expire", "failure"].includes(status);
 
   if (isPaid) {
